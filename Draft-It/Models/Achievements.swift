@@ -111,6 +111,7 @@ enum AchievementStore {
         Achievement(id: "quadTargets", title: "Win the Double", detail: "Win the league and the Super League in the same season.", icon: "4.circle.fill", tier: .gold, isHidden: true),
         Achievement(id: "legendary", title: "Legendary", detail: "Field a starting lineup of Past Legends.", icon: "crown.circle.fill", tier: .gold, isHidden: true),
         Achievement(id: "who", title: "Who?", detail: "Draft Sebastian Berhalter.", icon: "questionmark.circle.fill", tier: .gold, isHidden: true),
+        Achievement(id: "lames", title: "Lames", detail: "Draft a frivilous Idiot", icon: "theatermasks.fill", tier: .gold, isHidden: true),
         Achievement(id: "chelseaChant", title: "Chelsea! Chelsea! Chelsea!", detail: "Draft 5 Chelsea players in a single draft.", icon: "building.columns.circle.fill", tier: .gold, isHidden: true),
         // Final meta achievement: unlock every other achievement.
         Achievement(id: "legendOfTheGame", title: "Legend of the Game", detail: "Unlock every other achievement.", icon: "medal.fill", tier: .gold)
@@ -240,6 +241,8 @@ enum AchievementStore {
                 grant(achievement, context.draftedPlayers.contains { $0.name == "Timo Werner" })
             case "who":
                 grant(achievement, context.draftedPlayers.contains { $0.name == "Sebastian Berhalter" })
+            case "lames":
+                grant(achievement, context.draftedPlayers.contains { $0.name == "Omar Kamal" || $0.name == "Adam Kamal" })
             case "chelseaChant":
                 grant(achievement, context.draftedPlayers.filter { $0.team == "Chelsea" }.count >= 5)
             case "legendary":
