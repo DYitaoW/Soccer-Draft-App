@@ -47,6 +47,8 @@ struct GameView: View {
     @State private var managerAnimationId = 0
 
     @State private var seasonQualifiedForSuperLeague = false
+    @State private var aiDraftRevealedPosition: Int?
+    @State private var aiDraftBoardDone = false
     @AppStorage("enableCupCompetitions") private var enableCups = false
     @AppStorage("dynastyMode") private var dynastyMode = true
     @AppStorage("advancedManagers") private var advancedManagers = true
@@ -134,7 +136,24 @@ struct GameView: View {
     /// Also saves the draft history entry and dynasties when the season completes.
     @ViewBuilder
     private var routingContent: some View {
-        if showPlaySeason {
+        if gameState.isAIDraft, !aiDraftBoardDone {
+            if let position = aiDraftRevealedPosition {
+                AIDraftBoardView(
+                    userDraftPosition: position,
+                    onComplete: {
+                        aiDraftBoardDone = true
+                        withAnimation { showManagerReveal = true }
+                    }
+                )
+                .environmentObject(gameState)
+                .navigationBarHidden(true)
+                .safeAreaInset(edge: .top) { topBar }
+            } else {
+                AIDraftPositionRevealView(totalTeams: 20, onComplete: { revealed in
+                    aiDraftRevealedPosition = revealed
+                })
+            }
+        } else if showPlaySeason {
             PlaySeasonView(
                 playerTeam: gameState.adjustedPlayerTeam,
                 projectedPosition: gameState.seasonOdds?.expectedPosition ?? 10,
@@ -145,7 +164,7 @@ struct GameView: View {
                     var seen = Set<String>()
                     return all.filter { seen.insert($0).inserted }
                 }(),
-                enableCups: enableCups,
+                enableCups: enableCups && gameState.gameMode != .aiDraft,
                 onRestart: onRestart,
                 onSeasonComplete: { result, playerStats in
                     seasonResult = result
@@ -183,9 +202,10 @@ struct GameView: View {
                         }
                     }
                     let pos = result.playerPosition
-                    if enableCups, let comp = CupModels.determineCompetition(position: pos) {
+                    if enableCups, gameState.gameMode != .aiDraft, let comp = CupModels.determineCompetition(position: pos) {
                         seasonQualifiedForSuperLeague = true
                         cupCompetitionType = comp
+                        gameState.cupCompetitionTypeRaw = comp.rawValue
                     }
                     showPlaySeason = false
                     if seasonQualifiedForSuperLeague, cupCompetitionType != nil {
@@ -292,7 +312,7 @@ struct GameView: View {
             .safeAreaInset(edge: .top) { topBar }
             .overlay { managerOverlay }
             .animation(.easeOut(duration: 0.2), value: showManagerReveal)
-        } else if gameState.usesTeamDraft {
+        } else if gameState.usesTeamDraft || gameState.isAIDraft {
             teamDraftLineCompleteView
                 .navigationBarHidden(true)
                 .safeAreaInset(edge: .top) { topBar }
@@ -999,17 +1019,22 @@ struct GameView: View {
             .fontWeight(.bold)
     }
 
-    /// "Start Season" button: simulates the season, transitions to results, and saves.
+    /// "Start Season" button: for Tournament mode, skips straight to the Super
+    /// League; otherwise simulates the regular season and transitions to results.
     private var completionButton: some View {
         Button(action: {
-            gameState.simulateSeason()
-            withAnimation {
-                phase = .seasonResults
-                gameState.gamePhase = "seasonResults"
-                SavedGame.save(gameState)
+            if gameState.isTournament {
+                startTournament()
+            } else {
+                gameState.simulateSeason()
+                withAnimation {
+                    phase = .seasonResults
+                    gameState.gamePhase = "seasonResults"
+                    SavedGame.save(gameState)
+                }
             }
         }) {
-            Text("Start Season")
+            Text(gameState.isTournament ? "Start Tournament" : "Start Season")
                 .frame(maxWidth: .infinity)
                 .font(.headline.weight(.bold))
         }
@@ -1019,6 +1044,34 @@ struct GameView: View {
         .tint(.green)
         .padding(.horizontal)
         .padding(.top, 16)
+    }
+
+    /// Skips the regular league entirely and routes straight into the Super
+    /// League cup draw, the same destination a top-5 regular-season finish leads to.
+    /// Records a Draft History entry up front (with no regular-season record) so the
+    /// Super League result CupFlowView attaches to it has somewhere to land.
+    private func startTournament() {
+        cupCompetitionType = .superLeague
+        gameState.cupCompetitionTypeRaw = CupCompetitionType.superLeague.rawValue
+        let entry = DraftHistory(
+            id: UUID(),
+            date: Date(),
+            gameMode: gameState.gameMode,
+            teamOverall: Int(gameState.teamOvrWithChemistry.rounded()),
+            record: SeasonRecord(wins: 0, draws: 0, losses: 0),
+            position: 0,
+            formation: gameState.selectedFormation,
+            assignedPlayers: gameState.assignedPlayers,
+            substitutes: gameState.substitutes,
+            manager: gameState.selectedManager
+        )
+        DraftHistory.save(entry)
+        regularDraftId = entry.id
+        withAnimation {
+            showCupDraw = true
+            gameState.gamePhase = "cupDraw"
+            SavedGame.save(gameState)
+        }
     }
 
     /// "Reveal Manager" button, styled to match the completion button exactly.

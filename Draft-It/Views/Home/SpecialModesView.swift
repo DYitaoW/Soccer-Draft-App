@@ -52,9 +52,9 @@ struct SpecialModesView: View {
                         .padding(.horizontal, 20)
                     }
 
-                    // 38-0 Modes
+                    // 38 wins, 0 Losses Modes
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("38-0 Modes")
+                        Text("38 wins, 0 Losses Modes")
                             .font(.headline)
                             .foregroundColor(.secondary)
                             .padding(.horizontal, 20)
@@ -79,6 +79,8 @@ struct SpecialModesView: View {
                         VStack(spacing: 10) {
                             modeButton(.transferBudget)
                             modeButton(.noPremierLeague)
+                            modeButton(.tournament)
+                            modeButton(.aiDraft)
                         }
                         .padding(.horizontal, 20)
                     }
@@ -139,6 +141,8 @@ struct SpecialModesView: View {
         case .transferBudget: return "banknotes"
         case .onePerClub: return "person.2.fill"
         case .noPremierLeague: return "o"
+        case .tournament: return "trophy.fill"
+        case .aiDraft: return "person.3.fill"
         }
     }
 
@@ -153,6 +157,8 @@ struct SpecialModesView: View {
         case .transferBudget: return .yellow
         case .onePerClub: return .indigo
         case .noPremierLeague: return .mint
+        case .tournament: return .pink
+        case .aiDraft: return .teal
         }
     }
 }

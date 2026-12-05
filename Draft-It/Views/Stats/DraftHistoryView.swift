@@ -84,8 +84,10 @@ struct DraftHistoryRow: View {
                 Text(draft.formattedDate)
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Text(draft.gameMode.rawValue)
+                Text(draft.gameMode.displayName)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
             }
             .frame(width: 72, alignment: .leading)
 
@@ -103,7 +105,7 @@ struct DraftHistoryRow: View {
                 Text("REC")
                     .font(.system(size: 8))
                     .foregroundColor(.secondary)
-                Text(draft.record.display)
+                Text(draft.isTournamentOnly ? "—" : draft.record.display)
                     .font(.subheadline.weight(.semibold))
             }
             .frame(width: 60)
@@ -112,9 +114,9 @@ struct DraftHistoryRow: View {
                 Text("POS")
                     .font(.system(size: 8))
                     .foregroundColor(.secondary)
-                Text(ordinal(draft.position))
+                Text(draft.isTournamentOnly ? "—" : ordinal(draft.position))
                     .font(.headline.weight(.bold))
-                    .foregroundColor(draft.position == 1 ? .yellow : .green)
+                    .foregroundColor(draft.isTournamentOnly ? .secondary : (draft.position == 1 ? .yellow : .green))
             }
             .frame(width: 36)
 
@@ -189,8 +191,11 @@ struct DraftDetailView: View {
                 VStack(spacing: 12) {
                     HStack(spacing: 16) {
                         VStack(spacing: 2) {
-                            Text(draft.gameMode.rawValue)
+                            Text(draft.gameMode.displayName)
                                 .font(.headline)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.6)
+                                .multilineTextAlignment(.center)
                             Text(draft.formattedDate)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -200,7 +205,7 @@ struct DraftDetailView: View {
                             Text("OVR \(draft.teamOverall)")
                                 .font(.headline)
                                 .foregroundColor(.blue)
-                            Text(draft.record.display)
+                            Text(draft.isTournamentOnly ? "—" : draft.record.display)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -208,9 +213,9 @@ struct DraftDetailView: View {
                             Text("Finish")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                            Text(ordinal(draft.position))
+                            Text(draft.isTournamentOnly ? "—" : ordinal(draft.position))
                                 .font(.headline.weight(.bold))
-                                .foregroundColor(draft.position == 1 ? .yellow : .green)
+                                .foregroundColor(draft.isTournamentOnly ? .secondary : (draft.position == 1 ? .yellow : .green))
                         }
                     }
                     .padding(.horizontal, 20)

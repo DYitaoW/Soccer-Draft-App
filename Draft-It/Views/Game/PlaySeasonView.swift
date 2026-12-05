@@ -196,11 +196,17 @@ struct PlaySeasonView: View {
 
     private var adaptiveOverlay: Color { adaptiveOverlayColor(for: colorScheme) }
 
-    /// Picks 19 random league opponents and runs the season simulation, then starts
-    /// the week-by-week reveal. Dynasty seasons raise the difficulty each title won.
+    /// Picks the season's 19 opponents and runs the simulation, then starts the
+    /// week-by-week reveal. In AI Draft mode the opponents are the AI teams'
+    /// drafted-roster ratings; otherwise 19 random league clubs. Dynasty seasons
+    /// raise the difficulty each title won.
     private func simulateAndAnimate() {
-        let shuffled = leagueTeams.shuffled()
-        let selectedOpponents = Array(shuffled.prefix(19))
+        let selectedOpponents: [Team]
+        if gameState.isAIDraft, !gameState.aiDraftOpponents.isEmpty {
+            selectedOpponents = gameState.aiDraftOpponents.map(\.team)
+        } else {
+            selectedOpponents = Array(leagueTeams.shuffled().prefix(19))
+        }
         savedOpponents = selectedOpponents
         let dynastyCount = UserDefaults.standard.integer(forKey: "dynastySeasonCount")
         let simulated = SeasonSimulator.simulateSeason(

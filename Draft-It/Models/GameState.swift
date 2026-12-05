@@ -18,17 +18,25 @@ enum GameMode: String, CaseIterable, Codable {
     case transferBudget = "Transfer Budget"
     case onePerClub = "One Per Club"
     case noPremierLeague = "No Premier League"
+    case tournament = "Tournament"
+    case aiDraft = "AI Draft"
 
     /// The label shown in the UI. "Normal" is presented as "Medium" so the
-    /// difficulty row reads Easy / Medium / Hard.
+    /// difficulty row reads Easy / Medium / Hard. "38-0" is presented with its
+    /// full "38 wins, 0 loss challenge" name; the underlying rawValue stays
+    /// "38-0" so existing saves and history decode unchanged.
     var displayName: String {
-        self == .normal ? "Medium" : rawValue
+        switch self {
+        case .normal: return "Medium"
+        case .mode38: return "38 wins, 0 loss challenge"
+        default: return rawValue
+        }
     }
 
     /// Whether the mode is a special draft variant (team roll / position pick)
     /// rather than a plain difficulty selection.
     var isSpecialMode: Bool {
-        self == .mode38 || self == .positionsFirst || self == .transferBudget || self == .onePerClub || self == .noPremierLeague
+        self == .mode38 || self == .positionsFirst || self == .transferBudget || self == .onePerClub || self == .noPremierLeague || self == .tournament || self == .aiDraft
     }
 
     /// Short description for the game mode selector.
@@ -38,11 +46,13 @@ enum GameMode: String, CaseIterable, Codable {
         case .normal: return "3 rerolls"
         case .hard: return "1 reroll"
         case .extreme: return "No rerolls"
-        case .mode38: return "Play just like the viral game"
+        case .mode38: return "Do the impossible"
         case .positionsFirst: return "Pick a position first"
         case .transferBudget: return "Draft within a transfer budget"
         case .onePerClub: return "Max 1 player per club"
         case .noPremierLeague: return "Draft from the world, not the PL"
+        case .tournament: return "Straight to the Super League"
+        case .aiDraft: return "Snake draft against 19 AI teams"
         }
     }
 
@@ -56,8 +66,10 @@ enum GameMode: String, CaseIterable, Codable {
         case .mode38: return "Draft all 20 PL teams in one go"
         case .positionsFirst: return "Pick positions before players"
         case .transferBudget: return "Draft within a transfer budget"
-        case .onePerClub: return "38-0 with a 1 player per club cap"
+        case .onePerClub: return "38 wins, 0 losses with a 1 player per club cap"
         case .noPremierLeague: return "3 rerolls, Premier League blocked"
+        case .tournament: return "Skip the league, go straight to Super League"
+        case .aiDraft: return "Take turns drafting with 19 AI-controlled teams"
         }
     }
 
@@ -71,6 +83,8 @@ enum GameMode: String, CaseIterable, Codable {
         case .mode38, .positionsFirst, .onePerClub: return 1
         case .transferBudget: return 2
         case .noPremierLeague: return 3
+        case .tournament: return 3
+        case .aiDraft: return 0
         }
     }
 
@@ -81,7 +95,7 @@ enum GameMode: String, CaseIterable, Codable {
         case .normal: return 0
         case .hard: return 2
         case .extreme: return 5
-        case .mode38, .positionsFirst, .transferBudget, .onePerClub, .noPremierLeague: return 0
+        case .mode38, .positionsFirst, .transferBudget, .onePerClub, .noPremierLeague, .tournament, .aiDraft: return 0
         }
     }
 
@@ -127,6 +141,7 @@ class GameState: ObservableObject {
     @Published var cupCompetitionTypeRaw: String? = nil
     @Published var transferBudget: Int = 0
     @Published var transferBudgetRemaining: Int = 0
+    @Published var aiDraftOpponents: [AIDraftTeamResult] = []
 
     /// How many formation slots are still unfilled.
     var remainingSlots: Int {
@@ -150,6 +165,15 @@ class GameState: ObservableObject {
 
     /// Whether the mode uses the roll-a-team draft (38-0, Positions First, One Per Club).
     var usesTeamDraft: Bool { isMode38 || isPositionsFirst || gameMode == .onePerClub }
+
+    /// Whether the current session is Tournament mode, which skips the regular
+    /// league phase and goes straight to the Super League cup after drafting.
+    var isTournament: Bool { gameMode == .tournament }
+
+    /// Whether the current session is AI Draft mode: a live snake draft against
+    /// 19 AI-controlled teams, each named after a real league club, before the
+    /// regular season plays out using their drafted rosters' strength.
+    var isAIDraft: Bool { gameMode == .aiDraft }
 
     /// Whether the mode has a substitute bench. Team-draft modes have no bench.
     var hasBench: Bool { !usesTeamDraft }
@@ -249,6 +273,38 @@ class GameState: ObservableObject {
         selectedFormation.slots.count - assignedPlayers.count
     }
 
+    /// Filters players by the user's selected league pools, matching the same
+    /// per-league toggle rules used by the player randomizer.
+    func leagueFiltered(_ players: [Player]) -> [Player] {
+        players.filter { player in
+            if gameMode == .noPremierLeague {
+                switch player.league {
+                case "Premier League": return false
+                case "Other Leagues", "Global Superstars": return true
+                case "Past Legends": return showPastLegends
+                case "Upgraded Players": return showUpgradedPlayers
+                case "Cult Heros": return showCultHeros
+                case "Future Superstars": return showFutureSuperstars
+                case "Womens Stars": return showWomensStars
+                case "Random Bums": return showRandomBums
+                default: return true
+                }
+            }
+            switch player.league {
+            case "Premier League": return showPremierLeague
+            case "Other Leagues": return showOtherLeagues
+            case "Global Superstars": return showGlobalSuperstars
+            case "Past Legends": return showPastLegends
+            case "Upgraded Players": return showUpgradedPlayers
+            case "Cult Heros": return showCultHeros
+            case "Future Superstars": return showFutureSuperstars
+            case "Womens Stars": return showWomensStars
+            case "Random Bums": return showRandomBums
+            default: return true
+            }
+        }
+    }
+
     /// Creates a game state for a draft session. Reroll count is derived from
     /// the game mode.
     init(formation: Formation, mode: GameMode = .normal, showRatings: Bool = true, showPremierLeague: Bool = true, showOtherLeagues: Bool = true, showGlobalSuperstars: Bool = true, showPastLegends: Bool = true, showUpgradedPlayers: Bool = true, showCultHeros: Bool = true, showFutureSuperstars: Bool = true, showWomensStars: Bool = true, showRandomBums: Bool = true, managerRevealed: Bool = false, gamePhase: String = "drafting", cupCompetitionTypeRaw: String? = nil, transferBudgetAmount: Int = 100) {
@@ -346,7 +402,8 @@ class GameState: ObservableObject {
         let dynastyCount = UserDefaults.standard.integer(forKey: "dynastySeasonCount")
         let difficulty = min(3.0, Double(dynastyCount) * 0.25)
         let dynastyBoost = min(6, dynastyCount)
-        seasonOdds = SeasonOdds.calculate(playerTeam: adjustedPlayerTeam, opponents: leagueTeams, difficulty: difficulty, gameMode: gameMode, dynastyBoost: dynastyBoost)
+        let opponents = isAIDraft && !aiDraftOpponents.isEmpty ? aiDraftOpponents.map(\.team) : leagueTeams
+        seasonOdds = SeasonOdds.calculate(playerTeam: adjustedPlayerTeam, opponents: opponents, difficulty: difficulty, gameMode: gameMode, dynastyBoost: dynastyBoost)
     }
 
     /// Picks a random club as the user's team and loads its players, then saves.
@@ -538,6 +595,7 @@ struct SavedGame: Codable {
     let transferBudget: Int
     let transferBudgetRemaining: Int
     let usedTeams: [String]
+    let aiDraftOpponents: [AIDraftTeamResult]
 
     /// Rebuilds a live `GameState` from this snapshot.
     /// - Returns: A `GameState` populated with the saved squad and settings.
@@ -553,6 +611,7 @@ struct SavedGame: Codable {
         gs.transferBudget = transferBudget
         gs.transferBudgetRemaining = transferBudgetRemaining
         gs.usedTeams = Set(usedTeams)
+        gs.aiDraftOpponents = aiDraftOpponents
         return gs
     }
 
@@ -579,7 +638,8 @@ struct SavedGame: Codable {
             cupCompetitionTypeRaw: gameState.cupCompetitionTypeRaw,
             transferBudget: gameState.transferBudget,
             transferBudgetRemaining: gameState.transferBudgetRemaining,
-            usedTeams: Array(gameState.usedTeams)
+            usedTeams: Array(gameState.usedTeams),
+            aiDraftOpponents: gameState.aiDraftOpponents
         )
         guard let data = try? JSONEncoder().encode(saved),
               let url = saveURL else { return }

@@ -1680,6 +1680,8 @@ let _players: [Player] = [
     Player(name: "Christian Benteke", ovrRating: 74, positions: [.ST], team: "Random Bums", league: "Random Bums"),
     Player(name: "Ryan Browne", ovrRating: 55, positions: [.ST], team: "Random Bums", league: "Random Bums"),
     Player(name: "Braden Smith", ovrRating: 65, positions: [.CAM], team: "Random Bums", league: "Random Bums"),
+    Player(name: "Omar Kamal", ovrRating: 13, positions: [.CB], team: "Random Bums", league: "Random Bums"),
+    Player(name: "Adam Kamal", ovrRating: 7, positions: [.GK], team: "Random Bums", league: "Random Bums"),
     
     
     

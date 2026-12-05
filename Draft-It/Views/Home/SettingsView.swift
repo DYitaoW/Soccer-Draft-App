@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var teamNameBuffer = ""
     @FocusState private var teamNameFocused: Bool
     let onDismiss: () -> Void
+    var onViewWhatsNew: (() -> Void)? = nil
 
     /// Saves the current buffer to the persisted team name, applying the
     /// "Your Team" fallback only when the user finishes editing.
@@ -210,6 +211,15 @@ struct SettingsView: View {
                     .buttonStyle(.bordered)
                 }
                 .padding(.top, 16)
+
+                if let onViewWhatsNew {
+                    Button(action: onViewWhatsNew) {
+                        Label("View Recent Update", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .padding(.top, 12)
+                }
 
                 Divider()
                     .padding(.horizontal, 20)

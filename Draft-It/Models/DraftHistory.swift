@@ -46,6 +46,11 @@ struct DraftHistory: Codable, Identifiable {
     var matches: [SimulatedMatch] = []
     var standings: [LeagueStanding] = []
 
+    /// Whether this entry has no regular-season record because it's a Tournament
+    /// mode run, which skips straight to the Super League. The `record`/`position`
+    /// fields are placeholders (0-0-0 / 0) in this case and shouldn't be displayed.
+    var isTournamentOnly: Bool { gameMode == .tournament }
+
     /// The date formatted as MM/dd/yy for display.
     var formattedDate: String {
         let df = DateFormatter()
@@ -68,11 +73,19 @@ struct DraftHistory: Codable, Identifiable {
         }
     }
 
-    /// Inserts an entry at the front of the persisted history.
+    /// The maximum number of entries kept in persisted history. Older entries
+    /// are dropped once this cap is exceeded.
+    static let maxHistoryCount = 75
+
+    /// Inserts an entry at the front of the persisted history, trimming to the
+    /// most recent `maxHistoryCount` entries.
     /// - Parameter entry: The season entry to save.
     static func save(_ entry: DraftHistory) {
         var history = Self.loadAll()
         history.insert(entry, at: 0)
+        if history.count > maxHistoryCount {
+            history.removeLast(history.count - maxHistoryCount)
+        }
         guard let data = try? JSONEncoder().encode(history) else { return }
         UserDefaults.standard.set(data, forKey: "draftHistory")
     }

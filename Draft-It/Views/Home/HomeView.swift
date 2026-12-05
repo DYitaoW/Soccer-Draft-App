@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var showCareerStats = false
     @State private var showPlayerPools = false
     @State private var showSpecialModes = false
+    @State private var showWhatsNew = false
     @AppStorage("homeTransferBudget") private var transferBudgetAmount: Double = 100
     @AppStorage("homeShowRatings") private var showRatings: Bool = true
     @AppStorage("homeShowOtherLeagues") private var showOtherLeagues: Bool = true
@@ -56,7 +57,10 @@ struct HomeView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: 0)
-                        .onAppear { checkSavedGame() }
+                        .onAppear {
+                            checkSavedGame()
+                            if WhatsNew.shouldShow { showWhatsNew = true }
+                        }
 
                     // top row of the app
                     HStack {
@@ -308,7 +312,10 @@ struct HomeView: View {
                     .ignoresSafeArea()
                     .onTapGesture { showSettings = false }
 
-                SettingsView(onDismiss: { showSettings = false })
+                SettingsView(onDismiss: { showSettings = false }, onViewWhatsNew: {
+                    showSettings = false
+                    showWhatsNew = true
+                })
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
             }
             if showCareerStats {
@@ -335,11 +342,20 @@ struct HomeView: View {
                 SpecialModesView(selectedModeRaw: $selectedModeRaw, onDismiss: { showSpecialModes = false })
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
             }
+            if showWhatsNew {
+                adaptiveOverlay
+                    .ignoresSafeArea()
+                    .onTapGesture { WhatsNew.markSeen(); showWhatsNew = false }
+
+                WhatsNewView(onDismiss: { WhatsNew.markSeen(); showWhatsNew = false })
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
+            }
         }
         .animation(.easeOut(duration: 0.2), value: showSettings)
         .animation(.easeOut(duration: 0.2), value: showCareerStats)
         .animation(.easeOut(duration: 0.2), value: showPlayerPools)
         .animation(.easeOut(duration: 0.2), value: showSpecialModes)
+        .animation(.easeOut(duration: 0.2), value: showWhatsNew)
         .overlay {
             if showDynastyTransfer {
                 adaptiveOverlay

@@ -92,7 +92,7 @@ enum AchievementStore {
         Achievement(id: "starCatcher", title: "Star Catcher", detail: "Draft a player rated 95+.", icon: "star.fill", tier: .gold),
         Achievement(id: "eliteManager", title: "Elite Manager", detail: "Draft a manager rated 92+.", icon: "person.fill", tier: .gold),
         Achievement(id: "centurians", title: "Centurians", detail: "Earn 100 points in a single league season.", icon: "100.circle.fill", tier: .gold),
-        Achievement(id: "perfect38", title: "38-0", detail: "Win every regular season game.", icon: "checkmark.seal.fill", tier: .gold),
+        Achievement(id: "perfect38", title: "38 Wins, 0 Losses", detail: "Win every regular season game.", icon: "checkmark.seal.fill", tier: .gold),
         Achievement(id: "seasons50", title: "Loyal Legend", detail: "Complete 50 seasons.", icon: "calendar.badge.checkmark", tier: .gold),
         Achievement(id: "titles10", title: "Dynasty", detail: "Win 10 league titles.", icon: "trophy.fill", tier: .gold),
         Achievement(id: "superLeague5", title: "European Elite", detail: "Win 5 Super Leagues.", icon: "globe.europe.africa.fill", tier: .gold),
